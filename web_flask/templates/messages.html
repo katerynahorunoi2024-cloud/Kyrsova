@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Повідомлення - SocialVibe{% endblock %}
+
+{% block content %}
+<div class="messages-container">
+    <div class="users-panel">
+        <h2 class="panel-title">👥 Користувачі</h2>
+        <div class="users-list">
+            {% if users %}
+                {% for user in users %}
+                <a href="{{ url_for('chat', other_user_id=user.user_id) }}" class="user-item">
+                    <div class="user-avatar">{{ user.username[0].upper() }}</div>
+                    <div class="user-name">{{ user.username }}</div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <div class="empty-users">
+                    <p>Немає користувачів</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="chat-panel">
+        <div class="chat-placeholder">
+            <div class="placeholder-icon">💬</div>
+            <h3>Виберіть користувача</h3>
+            <p>Оберіть користувача зі списку, щоб почати спілкування</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

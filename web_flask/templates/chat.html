@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Чат з {{ other_user.username }} - SocialVibe{% endblock %}
+
+{% block content %}
+<div class="messages-container">
+    <div class="users-panel">
+        <h2 class="panel-title">👥 Користувачі</h2>
+        <div class="users-list">
+            <a href="{{ url_for('messages') }}" class="back-btn">← Назад</a>
+        </div>
+    </div>
+
+    <div class="chat-panel active">
+        <div class="chat-header">
+            <div class="chat-user">
+                <div class="user-avatar large">{{ other_user.username[0].upper() }}</div>
+                <div class="user-info">
+                    <h3 class="user-name">{{ other_user.username }}</h3>
+                    <span class="user-status">Онлайн</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            {% if messages %}
+                {% for message in messages %}
+                <div class="message {% if message.sender_id == current_user_id %}sent{% else %}received{% endif %}">
+                    <div class="message-bubble">
+                        <p class="message-text">{{ message.message_text }}</p>
+                        <span class="message-time">{{ message.created_at }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-chat">
+                    <span class="empty-icon">💭</span>
+                    <p>Почніть розмову!</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="chat-input-container">
+            <input type="text" id="messageInput" placeholder="Напишіть повідомлення..." class="chat-input">
+            <button onclick="sendMessage()" class="send-btn">📤</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const otherUserId = {{ other_user.user_id }};
+const currentUserId = {{ current_user_id }};
+let messageRefreshInterval = null;
+
+function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const messageText = input.value.trim();
+    
+    if (!messageText) return;
+    
+    fetch('/messages/send', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            receiver_id: otherUserId,
+            message_text: messageText
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            input.value = '';
+            // Оновимо повідомлення після відправки
+            refreshMessagesWithoutReload();
+        } else {
+            console.error('Failed to send message:', data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        SocialVibe.showToast('Помилка надіслання повідомлення', 'error');
+    });
+}
+
+function refreshMessagesWithoutReload() {
+    // Отримуємо нові повідомлення через AJAX (без перезавантаження сторінки)
+    fetch(`/api/messages/chat/${currentUserId}/${otherUserId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (Array.isArray(data)) {
+                updateChatDisplay(data);
+            }
+        })
+        .catch(error => console.error('Error loading messages:', error));
+}
+
+function updateChatDisplay(messages) {
+    const chatMessages = document.getElementById('chatMessages');
+    
+    if (!messages || messages.length === 0) {
+        chatMessages.innerHTML = `
+            <div class="empty-chat">
+                <span class="empty-icon">💭</span>
+                <p>Почніть розмову!</p>
+            </div>
+        `;
+        return;
+    }
+    
+    // Будуємо HTML для повідомлень
+    let html = '';
+    messages.forEach(message => {
+        const isSent = message.sender_id === currentUserId;
+        const messageClass = isSent ? 'sent' : 'received';
+        const time = message.created_at ? message.created_at : 'щойно';
+        
+        html += `
+            <div class="message ${messageClass}">
+                <div class="message-bubble">
+                    <p class="message-text">${escapeHtml(message.message_text)}</p>
+                    <span class="message-time">${time}</span>
+                </div>
+            </div>
+        `;
+    });
+    
+    chatMessages.innerHTML = html;
+    // Прокрутка до останнього повідомлення
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function escapeHtml(text) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return text.replace(/[&<>"']/g, m => map[m]);
+}
+
+// Початкова прокрутка до останнього повідомлення
+document.addEventListener('DOMContentLoaded', function() {
+    const chatMessages = document.getElementById('chatMessages');
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    
+    // Оновляємо повідомлення кожні 2 секунди (без перезавантаження)
+    messageRefreshInterval = setInterval(refreshMessagesWithoutReload, 2000);
+});
+
+// Відправка по Enter
+document.getElementById('messageInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        sendMessage();
+    }
+});
+
+// Очищуємо інтервал при виході
+window.addEventListener('beforeunload', function() {
+    if (messageRefreshInterval) {
+        clearInterval(messageRefreshInterval);
+    }
+});
+</script>
+{% endblock %}

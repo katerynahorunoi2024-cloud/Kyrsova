@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вхід - SocialVibe</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <!-- Ліва сторона - Брендинг -->
+        <div class="auth-left">
+            <div class="auth-branding">
+                <div class="logo-large">✨</div>
+                <h1 class="brand-title">SocialVibe</h1>
+                <p class="brand-tagline">Зв'язуйтесь, Поділіться та Надихайте</p>
+                <div class="features">
+                    <div class="feature">🚀 Швидко й Безпечно</div>
+                    <div class="feature">💬 Обмін повідомленнями в реальному часі</div>
+                    <div class="feature">🌍 Глобальна спільнота</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Права сторона - Форма входу -->
+        <div class="auth-right">
+            <div class="auth-form-container">
+                <h2 class="auth-title">👋 Ласкаво просимо!</h2>
+                <p class="auth-subtitle">Увійдіть у свій акаунт</p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category }}">
+                                <span class="flash-icon">
+                                    {% if category == 'success' %}✓{% elif category == 'error' %}✕{% elif category == 'warning' %}⚠{% else %}ℹ{% endif %}
+                                </span>
+                                <span>{{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" class="auth-form">
+                    <div class="form-group">
+                        <label for="username">Ім'я користувача</label>
+                        <input type="text" id="username" name="username" required 
+                               placeholder="Введіть ім'я користувача" class="form-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Пароль</label>
+                        <input type="password" id="password" name="password" required 
+                               placeholder="Введіть пароль" class="form-input">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-full">Увійти</button>
+                </form>
+
+                <div class="auth-footer">
+                    <p>Немає акаунту? <a href="{{ url_for('register') }}" class="auth-link">Зареєструватися</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

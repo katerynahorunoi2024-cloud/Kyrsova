@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Створити пост - SocialVibe{% endblock %}
+
+{% block content %}
+<div class="create-post-container">
+    <div class="create-post-card">
+        <div class="card-header">
+            <h2 class="card-title">📝 Створити новий пост</h2>
+            <a href="{{ url_for('feed') }}" class="close-btn">✕</a>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="create-post-form">
+            <div class="form-group">
+                <label for="content_text">Що у вас нового?</label>
+                <textarea id="content_text" name="content_text" required 
+                          placeholder="Поділіться своїми думками, ідеями чи моментами..." 
+                          class="form-textarea" rows="6"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="image" class="file-upload-label">
+                    <div class="file-upload-area" id="fileUploadArea">
+                        <span class="upload-icon">📷</span>
+                        <span class="upload-text">Клацніть або перетягніть зображення</span>
+                        <span class="upload-hint">PNG, JPG до 10MB</span>
+                    </div>
+                    <input type="file" id="image" name="image" accept="image/*" 
+                           class="file-input" onchange="previewImage(this)">
+                </label>
+                <div id="imagePreview" class="image-preview" style="display: none;">
+                    <img id="previewImg" src="" alt="Preview">
+                    <button type="button" class="remove-image-btn" onclick="removeImage()">✕</button>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('feed') }}" class="btn btn-secondary">Скасувати</a>
+                <button type="submit" class="btn btn-primary">
+                    <span>📤</span> Опублікувати
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('previewImg').src = e.target.result;
+            document.getElementById('imagePreview').style.display = 'block';
+            document.getElementById('fileUploadArea').style.display = 'none';
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+function removeImage() {
+    document.getElementById('image').value = '';
+    document.getElementById('imagePreview').style.display = 'none';
+    document.getElementById('fileUploadArea').style.display = 'flex';
+}
+
+// Drag and drop functionality
+const uploadArea = document.getElementById('fileUploadArea');
+const fileInput = document.getElementById('image');
+
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    uploadArea.addEventListener(eventName, preventDefaults, false);
+});
+
+function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+['dragenter', 'dragover'].forEach(eventName => {
+    uploadArea.addEventListener(eventName, () => {
+        uploadArea.classList.add('drag-over');
+    }, false);
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+    uploadArea.addEventListener(eventName, () => {
+        uploadArea.classList.remove('drag-over');
+    }, false);
+});
+
+uploadArea.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    fileInput.files = files;
+    previewImage(fileInput);
+}, false);
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Стрічка - SocialVibe{% endblock %}
+
+{% block content %}
+<div class="feed-container">
+    <div class="feed-header">
+        <h1 class="page-title">🏠 Стрічка новин</h1>
+        <a href="{{ url_for('create_post') }}" class="btn btn-primary">
+            <span>➕</span> Створити пост
+        </a>
+    </div>
+
+    <div class="posts-list">
+        {% if posts %}
+            {% for post in posts %}
+            <div class="post-card" data-post-id="{{ post.post_id }}">
+                <div class="post-header">
+                    <div class="post-user">
+                        <div class="user-avatar">{{ post.username[0].upper() }}</div>
+                        <div class="user-info">
+                            <span class="user-name">{{ post.username }}</span>
+                            <span class="post-time">{{ post.created_at }}</span>
+                        </div>
+                    </div>
+                    {% if post.user_id == current_user_id %}
+                    <button class="post-menu-btn" onclick="deletePost({{ post.post_id }})">
+                        <span>🗑️</span>
+                    </button>
+                    {% endif %}
+                </div>
+
+                <div class="post-content">
+                    <p class="post-text">{{ post.content_text }}</p>
+                    {% if post.image_url %}
+                    <div class="post-image-container">
+                        <img src="{{ post.image_url }}" alt="Post image" class="post-image">
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="post-actions">
+                    <button class="action-btn like-btn {% if post.user_liked %}liked{% endif %}" 
+                            onclick="toggleLike({{ post.post_id }})">
+                        <span class="action-icon">{% if post.user_liked %}❤️{% else %}🤍{% endif %}</span>
+                        <span class="likes-count">{{ post.likes_count }}</span>
+                    </button>
+                    <a href="{{ url_for('post_comments', post_id=post.post_id) }}" class="action-btn">
+                        <span class="action-icon">💬</span>
+                        <span>Коментарі</span>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📭</div>
+                <h3>Поки що немає постів</h3>
+                <p>Будьте першим, хто створить пост!</p>
+                <a href="{{ url_for('create_post') }}" class="btn btn-primary">Створити пост</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleLike(postId) {
+    fetch(`/post/${postId}/like`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            location.reload();
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+function deletePost(postId) {
+    if (confirm('Ви впевнені, що хочете видалити цей пост?')) {
+        fetch(`/post/${postId}/delete`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('Пост успішно видалено');
+                location.reload();
+            } else {
+                alert('Помилка: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Помилка видалення поста');
+        });
+    }
+}
+</script>
+{% endblock %}
